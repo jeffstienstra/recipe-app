@@ -77,8 +77,8 @@ const RecipeModal = () => {
 
     const updateRecipe = (updatedRecipe) => {
         api.put(`/recipes/${updatedRecipe._id}`, updatedRecipe) // Ensure the correct backend URL
-        .then(() => {
-            navigate(`/recipe/${updatedRecipe._id}`);
+        .then((res) => {
+            navigate(`/recipe/${res?.data?.slug || updatedRecipe._id}`);
         })
         .catch((err) => {
             console.error(err);
@@ -89,7 +89,7 @@ const RecipeModal = () => {
         api.post('/recipes/', newRecipe)
         .then((res) => {
             console.log('res.data', res.data);
-            navigate(`/recipe/${res?.data?._id}`);
+            navigate(`/recipe/${res?.data?.slug || res?.data?._id}`);
         })
         .catch((err) => {
             console.error(err);
@@ -99,7 +99,7 @@ const RecipeModal = () => {
 
     const handleClose = () => {
         console.log('recipe', recipe);
-        recipe === null ? navigate('/') : navigate(`/recipe/${recipe._id}`);
+        recipe === null ? navigate('/') : navigate(`/recipe/${recipe.slug || recipe._id}`);
     }
 
     const handleSave = () => {

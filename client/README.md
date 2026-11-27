@@ -32,6 +32,10 @@ Open the new-recipe modal, paste a public recipe-page URL, and click **Import
 Recipe**. `POST /api/recipes/from-url` accepts `{ "url": "https://..." }` and
 returns `{ "recipe": { ... } }` without saving. Review the prefilled fields,
 then click **Save** to create the recipe and open its details page.
+Recipe detail URLs use a title-based slug (e.g. `/recipe/lemon-garlic-pasta`),
+generated server-side on create and regenerated when the title changes; the API
+looks up recipes by slug or id, so old id-based links keep working. Run
+`node scripts/backfillSlugs.js` from `server/` once to add slugs to existing recipes.
 Ingredients use one ingredient per line when creating, editing, or importing
 recipes. Commas within ingredients are preserved; blank lines are ignored when saving.
 Sites without schema.org
@@ -50,3 +54,8 @@ Set environment variables in Render; your local `server/.env` is not deployed:
 
 Save the environment changes and redeploy. Render supplies the server's `PORT`;
 port 10000 in deployment logs is normal.
+
+The client static site needs a rewrite rule so client-side routes like
+`/recipe/:id` serve the app (Redirects/Rewrites: source `/*`, destination
+`/index.html`, action Rewrite). Without it, shared recipe links return an
+empty response with no content type and phones prompt a file download.

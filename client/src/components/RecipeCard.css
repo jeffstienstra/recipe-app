@@ -16,6 +16,11 @@
         margin-bottom: .5rem;
     }
 
+    img.placeholder-image {
+        object-fit: contain;
+        padding: 1rem;
+    }
+
     .content {
         padding: 0 1rem;
 

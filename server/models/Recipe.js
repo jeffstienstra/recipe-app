@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const RecipeSchema = new mongoose.Schema(
     {
         title: { type: String },
+        slug: { type: String, unique: true, sparse: true },
         description: { type: String },
         cookTime: { type: Number },
         prepTime: { type: Number },
