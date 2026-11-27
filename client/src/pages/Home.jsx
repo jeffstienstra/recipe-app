@@ -1,5 +1,5 @@
 import './Home.css';
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from 'react-router-dom';
 import { FiPlus } from "react-icons/fi";
 import api from "../utils/api";
@@ -12,42 +12,53 @@ const Home = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [isFetchingData, setIsFetchingData] = useState(false);
     const [joke, setJoke] = useState('');
+    const [isFetchingJoke, setIsFetchingJoke] = useState(false);
+    const [jokeError, setJokeError] = useState('');
 
-    useEffect(() => {
-        setIsUser(false); // Replace with user auth check
-
-        function fetchDadJoke() {
-            fetch('https://icanhazdadjoke.com/', {
+    const fetchDadJoke = useCallback(async () => {
+        setIsFetchingJoke(true);
+        setJokeError('');
+        try {
+            const res = await fetch('https://icanhazdadjoke.com/', {
                 headers: {
                     'Accept': 'application/json',
                     'User-Agent':  'JustGiveMeTheRecipe.com',
                 },
             })
-            .then((res) => res.json())
-            .then((data) => {
-                setJoke(data?.joke);
-            })
+            if (!res.ok) throw new Error(`Joke request failed: ${res.status}`);
+            const data = await res.json();
+            if (typeof data.joke !== 'string' || !data.joke.trim()) {
+                throw new Error('Joke response did not contain a joke');
+            }
+            setJoke(data.joke);
+        } catch (err) {
+            console.error('Error fetching joke:', err);
+            setJokeError('Unable to load a joke. Please try again.');
+        } finally {
+            setIsFetchingJoke(false);
         }
+    }, []);
+
+    useEffect(() => {
+        setIsUser(false); // Replace with user auth check
+        const jokeTimeout = setTimeout(fetchDadJoke, 2000);
 
         async function fetchRecipes() {
             setIsFetchingData(true);
 
-            const jokeTimeout = setTimeout(() => {
-                fetchDadJoke();
-            }, 2000);
-
             try {
                 const res = await api.get('/recipes/');
-                clearTimeout(jokeTimeout); // Clear the timeout if fetchRecipes resolves quickly
                 setRecipes(res.data);
             } catch (err) {
                 console.error(err);
             } finally {
+                clearTimeout(jokeTimeout);
                 setIsFetchingData(false);
             }
         }
         fetchRecipes();
-    }, []);
+        return () => clearTimeout(jokeTimeout);
+    }, [fetchDadJoke]);
 
     const handleSearchChange = (e) => {
         setSearchQuery(e.target.value);
@@ -84,10 +95,23 @@ const Home = () => {
             {isFetchingData ? (
                 <>
                     <p>The server is starting up...</p>
-                    {joke && (
+                    {(joke || jokeError) && (
                         <div className="loading-container">
-                            <p>Hey, have you heard this one?</p>
-                            <h4>{joke}</h4>
+                            {joke && (
+                                <>
+                                    <p>Hey, have you heard this one?</p>
+                                    <h4>{joke}</h4>
+                                </>
+                            )}
+                            {jokeError && <p role="alert">{jokeError}</p>}
+                            <button
+                                type="button"
+                                className="button"
+                                onClick={fetchDadJoke}
+                                disabled={isFetchingJoke}
+                            >
+                                {isFetchingJoke ? 'Loading joke...' : 'New joke'}
+                            </button>
                         </div>
                     )}
                 </>
