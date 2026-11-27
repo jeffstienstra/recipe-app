@@ -10,6 +10,10 @@ const RecipeModal = () => {
     console.log('recipe', recipe);
     const navigate = useNavigate();
     const modalTitle = recipe === null ? 'Create Recipe' : 'Edit Recipe';
+    const [recipeUrl, setRecipeUrl] = useState('');
+    const [isImporting, setIsImporting] = useState(false);
+    const [importError, setImportError] = useState('');
+    const [importSuccess, setImportSuccess] = useState(false);
     const [formData, setFormData] = useState(
         (recipe === null) ? {
             title: '',
@@ -30,7 +34,7 @@ const RecipeModal = () => {
             prepTime: recipe.prepTime || '',
             rating: recipe.rating || '',
             category: recipe.category || 'Entree',
-            ingredients: recipe.ingredients.join(', ') || '',
+            ingredients: recipe.ingredients.join('\n') || '',
             instructions: recipe.instructions || '',
             image: recipe.image || '',
             notes: recipe.notes || '',
@@ -39,6 +43,36 @@ const RecipeModal = () => {
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData({ ...formData, [name]: value });
+    };
+
+    const handleImport = async (e) => {
+        e.preventDefault();
+        setIsImporting(true);
+        setImportError('');
+        setImportSuccess(false);
+
+        try {
+            const res = await api.post('/recipes/from-url', { url: recipeUrl.trim() });
+            const importedRecipe = res.data.recipe;
+            setFormData((current) => ({
+                ...current,
+                title: importedRecipe.title,
+                description: importedRecipe.description || '',
+                cookTime: importedRecipe.cookTime ?? '',
+                prepTime: importedRecipe.prepTime ?? '',
+                category: importedRecipe.category,
+                ingredients: importedRecipe.ingredients.join('\n'),
+                instructions: importedRecipe.instructions,
+                image: importedRecipe.image || '',
+                notes: importedRecipe.notes || '',
+            }));
+            setImportSuccess(true);
+        } catch (err) {
+            console.error('Error importing recipe:', err);
+            setImportError(err.response?.data?.message || 'Unable to import the recipe. Please try again.');
+        } finally {
+            setIsImporting(false);
+        }
     };
 
     const updateRecipe = (updatedRecipe) => {
@@ -71,7 +105,10 @@ const RecipeModal = () => {
     const handleSave = () => {
         const updatedRecipe = {
             ...formData,
-            ingredients: formData.ingredients.split(',').map(ingredient => ingredient.trim())
+            ingredients: formData.ingredients
+                .split(/[\r\n]+/)
+                .map(ingredient => ingredient.trim())
+                .filter(Boolean)
         };
         console.log('updatedRecipe', updatedRecipe);
         recipe === null ? saveNewRecipe(updatedRecipe) : updateRecipe(updatedRecipe)
@@ -90,6 +127,35 @@ const RecipeModal = () => {
                     </button>
                 </div>
                 <div className="modal-content">
+                    {recipe === null && (
+                        <form className="recipe-import" onSubmit={handleImport}>
+                            <label htmlFor="recipe-url" className="label">Import from URL</label>
+                            <input
+                                id="recipe-url"
+                                type="url"
+                                value={recipeUrl}
+                                onChange={(e) => {
+                                    setRecipeUrl(e.target.value);
+                                    setImportError('');
+                                    setImportSuccess(false);
+                                }}
+                                placeholder="https://example.com/recipe"
+                                className="input"
+                                required
+                                disabled={isImporting}
+                            />
+                            <button
+                                type="submit"
+                                className="button"
+                                disabled={isImporting || !recipeUrl.trim()}
+                            >
+                                {isImporting ? 'Importing...' : 'Import Recipe'}
+                            </button>
+                            {importError && <p className="import-error" role="alert">{importError}</p>}
+                            {importSuccess && <p role="status">Recipe imported. Review the fields below, then save.</p>}
+                        </form>
+                    )}
+                    <fieldset className="recipe-fields" disabled={isImporting}>
                     <label htmlFor="title" className="label">Title</label>
                     <input
                         type="text"
@@ -151,12 +217,14 @@ const RecipeModal = () => {
                         <option value="Salad">Salad</option>
                         <option value="Side">Side</option>
                     </select>
-                    <label htmlFor="ingredients" className="label">Ingredients</label>
+                    <label htmlFor="ingredients" className="label">Ingredients (one per line)</label>
                     <textarea
+                        id="ingredients"
                         name="ingredients"
                         value={formData.ingredients}
                         onChange={handleChange}
-                        placeholder="Ingredients (comma separated)"
+                        placeholder={'3 garlic cloves, minced\n2 tbsp olive oil'}
+                        rows={6}
                         className="textarea"
                     />
                     <label htmlFor="instructions" className="label">Instructions</label>
@@ -184,6 +252,7 @@ const RecipeModal = () => {
                         placeholder="Notes"
                         className="textarea"
                     />
+                    </fieldset>
                 </div>
                 <div className="modal-footer">
                     <button
@@ -195,6 +264,7 @@ const RecipeModal = () => {
                     <button
                         onClick={handleSave}
                         className="button button-save"
+                        disabled={isImporting}
                         >
                         Save
                     </button>

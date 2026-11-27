@@ -6,3 +6,33 @@ Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
 - [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+
+## Local URL imports
+
+Use Node.js 26.5.0 (`nvm use` from the repository root).
+Install dependencies once with `npm ci --prefix server` and `npm ci --prefix client`
+from the repository root.
+Copy `server/.env.example` to `server/.env`, set `MONGO_URI` to a running MongoDB
+instance, and replace `JWT_SECRET` with a random secret. The example MongoDB URL
+requires MongoDB running locally; use your own connection URL otherwise.
+Start the API with `cd server && npm run dev` from the repository root, using
+your existing database environment configuration. In another terminal, start
+the client with `cd client && npm run dev`.
+
+The development scripts run the API on port 5001 and point the client at
+`http://localhost:5001/api`, avoiding macOS AirPlay's use of port 5000.
+Production startup and the client build's `VITE_BASE_URL` configuration are unchanged.
+
+JWT signing and verification use `jose` instead of `jsonwebtoken`, whose
+transitive dependency uses the `SlowBuffer` API removed in Node.js 26.
+ESLint stays on the latest 9.x release because `eslint-plugin-react` does not
+support ESLint 10.
+
+Open the new-recipe modal, paste a public recipe-page URL, and click **Import
+Recipe**. `POST /api/recipes/from-url` accepts `{ "url": "https://..." }` and
+returns `{ "recipe": { ... } }` without saving. Review the prefilled fields,
+then click **Save** to create the recipe and open its details page.
+Ingredients use one ingredient per line when creating, editing, or importing
+recipes. Commas within ingredients are preserved; blank lines are ignored when saving.
+Sites without schema.org
+Recipe JSON-LD return an error shown in the modal.

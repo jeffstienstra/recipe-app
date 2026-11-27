@@ -38,6 +38,23 @@
         justify-content: flex-end;
     }
 
+    .recipe-import {
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #d1d4db;
+    }
+
+    .recipe-fields {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+    }
+
+    .import-error {
+        color: #b91c1c;
+    }
+
     .modal-title {
         font-size: 1.5rem;
         font-weight: bold;
