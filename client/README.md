@@ -36,3 +36,17 @@ Ingredients use one ingredient per line when creating, editing, or importing
 recipes. Commas within ingredients are preserved; blank lines are ignored when saving.
 Sites without schema.org
 Recipe JSON-LD return an error shown in the modal.
+
+## Render deployment
+
+Set environment variables in Render; your local `server/.env` is not deployed:
+
+- Server: set `MONGO_URI` to your Atlas connection string using the database user's
+  current credentials, and set `JWT_SECRET` to a separate random secret.
+  Percent-encode special characters in the connection string's username/password.
+  If Atlas reports `bad auth : authentication failed`, verify the database user
+  under Atlas **Database Access** and update Render's `MONGO_URI`.
+- Client: set `VITE_BASE_URL` to the deployed server's HTTPS URL, without `/api`.
+
+Save the environment changes and redeploy. Render supplies the server's `PORT`;
+port 10000 in deployment logs is normal.

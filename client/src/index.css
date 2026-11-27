@@ -12,7 +12,7 @@ body {
 }
 
 *, *:before, *:after {
-    box-sizing: border-box; // so borders don't affect the dimensions of an element
+    box-sizing: border-box;
 }
 
 h1, h2, h3, h4, h5, h6 {
